@@ -51,5 +51,8 @@ python main.py
 ```
 Build the executable with `build.bat` (put your `icon.ico` next to `main.py` first).
 
+## Credits
+- Inspired by [Stella Sora Mod Launcher](https://github.com/com55/SSML) by com55
+
 ## License
 MIT, see [LICENSE](LICENSE).
