@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 APP_VERSION = "1.0.0"
-GITHUB_REPO = "your-name/stella-sora-mod-manager"  # TODO: replace with your release repository
+GITHUB_REPO = "lumba2godluck/stella-sora-mod-manager"
 APP_NAME = "Stella Sora Mod Manager"
 
 try:
