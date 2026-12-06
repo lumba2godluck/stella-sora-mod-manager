@@ -57,6 +57,7 @@ class App(ctk.CTk):
         self.count_labels: dict = {}
         self.consoles: list[ctk.CTkTextbox] = []
         self._search_job = None
+        self._unmap_job = None
 
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
@@ -476,7 +477,14 @@ class App(ctk.CTk):
     # ------------------------------------------------------------ tray / window
     def _on_unmap(self, event) -> None:
         if event.widget is self and self.cfg.minimize_to_tray and su.TRAY_AVAILABLE:
-            self.after(60, lambda: self.hide_to_tray() if self.state() == "iconic" else None)
+            if self._unmap_job:  # debounce: Unmap can fire several times in a row
+                self.after_cancel(self._unmap_job)
+            self._unmap_job = self.after(80, self._maybe_hide)
+
+    def _maybe_hide(self) -> None:
+        self._unmap_job = None
+        if self.state() == "iconic":
+            self.hide_to_tray()
 
     def on_close(self) -> None:
         if self.cfg.minimize_to_tray and su.TRAY_AVAILABLE:
@@ -534,8 +542,27 @@ def run_headless_launch() -> None:
         root.destroy()
 
 
+def acquire_single_instance():
+    """Return None if another Mod Manager instance is already running (Windows named mutex)."""
+    try:
+        import ctypes
+        handle = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\StellaSoraModManager_SingleInstance")
+        if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+            return None
+        return handle
+    except Exception:  # not on Windows / unavailable: do not block startup
+        return True
+
+
 if __name__ == "__main__":
     if "--launch-game" in sys.argv:
         run_headless_launch()
     else:
+        _instance = acquire_single_instance()
+        if _instance is None:
+            _root = tk.Tk()
+            _root.withdraw()
+            messagebox.showinfo(su.APP_NAME, "Mod Manager is already running.\nCheck the system tray or the taskbar.")
+            _root.destroy()
+            sys.exit(0)
         App().mainloop()
